@@ -11,12 +11,14 @@ namespace OCA\FilesAccessControl;
 use Exception;
 use OC\Files\FileInfo;
 use OC\Files\Node\Folder;
+use OC\Files\Storage\Wrapper\Jail;
 use OC\Files\View;
 use OCA\GroupFolders\Mount\GroupMountPoint;
 use OCA\WorkflowEngine\Entity\File;
 use OCP\Constants;
 use OCP\EventDispatcher\Event;
 use OCP\Files\Cache\ICacheEntry;
+use OCP\Files\Cache\IFileAccess;
 use OCP\Files\ForbiddenException;
 use OCP\Files\IRootFolder;
 use OCP\Files\Mount\IMountManager;
@@ -43,6 +45,7 @@ class Operation implements IComplexOperation, ISpecificOperation {
 		protected readonly IMountManager $mountManager,
 		protected readonly IRootFolder $rootFolder,
 		protected readonly LoggerInterface $logger,
+		protected readonly IFileAccess $fileAccess,
 	) {
 	}
 
@@ -158,14 +161,15 @@ class Operation implements IComplexOperation, ISpecificOperation {
 	/**
 	 * For thumbnails and versions we want to check the tags of the original file
 	 */
-	protected function translatePath(IMountPoint $mountPoint, IStorage $storage, string $path): string {
+	protected function translatePath(IMountPoint $mountPoint, IStorage &$storage, string $path): string {
 		if ($mountPoint instanceof GroupMountPoint) {
 			/**
-			 * Case    | Mount point path                      | Path ($path)
-			 * --------+---------------------------------------+--------------------------------
-			 * Files   | /user/files/$folderName/              | Subfolder/File.txt
-			 * Trash   | /user/files_trashbin/groupfolder/$id/ | Subfolder/File.txt.v{timestamp}
-			 * Version | /user/files_versions/groupfolder/$id/ | Subfolder/File.txt.d{timestamp}
+			 * Case    | Mount point path                       | Path ($path)
+			 * --------+----------------------------------------+--------------------------------
+			 * Files   | /user/files/$folderName/               | Subfolder/File.txt
+			 * Trash   | /user/files_trashbin/groupfolders/$id/ | Subfolder/File.txt.d{timestamp}
+			 * Version | /user/files_versions/groupfolders/$id/ | Subfolder/File.txt.v{timestamp}
+			 * Version | /user/files_versions/groupfolders/$id/ | {fileId}/{timestamp}
 			 */
 			$mountPath = $mountPoint->getMountPoint();
 			if (substr_count($mountPath, '/') >= 3) {
@@ -173,6 +177,22 @@ class Operation implements IComplexOperation, ISpecificOperation {
 				if ($folder === 'files_versions' && preg_match('/.+\.v\d{10}$/', basename($path))) {
 					// Remove trailing ".v{timestamp}"
 					return substr($path, 0, -12);
+				}
+				if ($folder === 'files_versions' && preg_match('/^\d+\/\d+$/', $path)) {
+					// Map "{fileId}/{timestamp}" to the original file
+					/** @var Jail $storage */
+					$cacheEntry = $this->fileAccess->getByFileIdInStorage((int)basename(dirname($path)), $storage->getCache()->getNumericStorageId());
+					if ($cacheEntry !== null) {
+						if ($storage->instanceOfStorage(Jail::class)) {
+							$storage = $storage->getUnjailedStorage();
+						}
+						return $cacheEntry->getPath();
+					}
+					$node = $this->rootFolder->getFirstNodeById((int)basename(dirname($path)));
+					if ($node !== null) {
+						$storage = $node->getStorage();
+						return $node->getInternalPath();
+					}
 				}
 				if ($folder === 'files_trashbin' && preg_match('/.+\.d\d{10}$/', basename($path))) {
 					// Remove trailing ".d{timestamp}"
