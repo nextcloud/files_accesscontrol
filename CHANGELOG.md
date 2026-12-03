@@ -5,6 +5,13 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 6.0.2 – 2026-12-03
+### Fixed
+- Check team folder versions against the original file
+
+### Changed
+- Update translations
+
 ## 6.0.1 – 2026-10-13
 ### Fixed
 - Block hash method
