@@ -13,10 +13,12 @@ use OC\Files\FileInfo;
 use OC\Files\Node\Folder;
 use OC\Files\Storage\Wrapper\Jail;
 use OC\Files\View;
+use OCA\FilesAccessControl\AuditLog\Operation as AuditOperation;
 use OCA\GroupFolders\Mount\GroupMountPoint;
 use OCA\WorkflowEngine\Entity\File;
 use OCP\Constants;
 use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICacheEntry;
 use OCP\Files\Cache\IFileAccess;
 use OCP\Files\ForbiddenException;
@@ -46,7 +48,18 @@ class Operation implements IComplexOperation, ISpecificOperation {
 		protected readonly IRootFolder $rootFolder,
 		protected readonly LoggerInterface $logger,
 		protected readonly IFileAccess $fileAccess,
+		protected readonly IEventDispatcher $eventDispatcher,
 	) {
+	}
+
+	/**
+	 * Records in the audit log that an operation on a path was denied by access control.
+	 */
+	public function logAccessDenied(IMountPoint $mountPoint, string $path, int $requiredPermissions): void {
+		$this->eventDispatcher->dispatchTyped(AuditOperation::AccessDenied->event('Access to %s requiring permissions %s was denied by access control', [
+			'path' => $mountPoint->getMountPoint() . ltrim($path, '/'),
+			'requiredPermissions' => $requiredPermissions,
+		]));
 	}
 
 	/**

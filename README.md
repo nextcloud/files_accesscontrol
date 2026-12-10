@@ -16,6 +16,14 @@ For example, an administrator could deny access from outside the internal networ
 
 Use restricted or invisible tags for access control so users cannot remove a tag to bypass a rule.
 
+## Audit log
+
+With the `admin_audit` app enabled, the following actions are written to the audit log. Creating, updating and deleting rules is logged by Nextcloud Flow itself.
+
+| Operation | Logged when |
+| --- | --- |
+| `files_accesscontrol.access.denied` | A file operation (read, write, create, delete, rename, copy) is blocked by a rule; permission checks that only decide what is shown are not logged |
+
 ## Limitations
 
 * These rules govern access through Nextcloud; they do not prevent direct access to an external storage system.

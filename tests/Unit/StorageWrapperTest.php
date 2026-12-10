@@ -81,6 +81,44 @@ class StorageWrapperTest extends TestCase {
 		self::invokePrivate($storage, 'checkFileAccess', ['path', false, Constants::PERMISSION_READ]);
 	}
 
+	public function testCheckFileAccessLogsDenial(): void {
+		$storage = $this->getInstance();
+		$exception = new ForbiddenException('Access denied', false);
+
+		$this->operation->method('checkFileAccess')
+			->willThrowException($exception);
+		$this->operation->expects($this->once())
+			->method('logAccessDenied')
+			->with($this->mountPoint, 'path', Constants::PERMISSION_READ);
+
+		$this->expectExceptionObject($exception);
+		self::invokePrivate($storage, 'checkFileAccess', ['path', false, Constants::PERMISSION_READ]);
+	}
+
+	public function testCheckFileAccessWithoutAuditDoesNotLogDenial(): void {
+		$storage = $this->getInstance();
+		$exception = new ForbiddenException('Access denied', false);
+
+		$this->operation->method('checkFileAccess')
+			->willThrowException($exception);
+		$this->operation->expects($this->never())
+			->method('logAccessDenied');
+
+		$this->expectExceptionObject($exception);
+		self::invokePrivate($storage, 'checkFileAccess', ['path', false, Constants::PERMISSION_READ, false]);
+	}
+
+	public function testIsReadableDoesNotLogDenial(): void {
+		$storage = $this->getInstance(['is_dir']);
+
+		$this->operation->method('checkFileAccess')
+			->willThrowException(new ForbiddenException('Access denied', false));
+		$this->operation->expects($this->never())
+			->method('logAccessDenied');
+
+		$this->assertFalse($storage->isReadable('path'));
+	}
+
 	public static function dataSinglePath(): array {
 		$methods = ['mkdir', 'rmdir', 'file_get_contents', 'unlink', 'getDirectDownload'];
 
