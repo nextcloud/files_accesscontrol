@@ -8,9 +8,11 @@ declare(strict_types=1);
 
 namespace OCA\FilesAccessControl\Tests\Unit;
 
+use OCA\FilesAccessControl\AuditLog\Operation as AuditOperation;
 use OCA\FilesAccessControl\Operation;
 use OCA\WorkflowEngine\Entity\File;
 use OCP\Constants;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\Files\Cache\ICache;
 use OCP\Files\Cache\IFileAccess;
 use OCP\Files\ForbiddenException;
@@ -20,6 +22,7 @@ use OCP\Files\Mount\IMountPoint;
 use OCP\Files\Storage\IStorage;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use OCP\Log\Audit\CriticalActionPerformedEvent;
 use OCP\WorkflowEngine\IManager;
 use OCP\WorkflowEngine\IRuleMatcher;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -32,6 +35,7 @@ class OperationTest extends TestCase {
 	private IMountPoint&MockObject $mountPoint;
 	private IStorage&MockObject $storage;
 	private Operation&MockObject $operation;
+	private IEventDispatcher&MockObject $eventDispatcher;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -53,6 +57,8 @@ class OperationTest extends TestCase {
 		$this->ruleMatcher->method('setFileInfo');
 		$this->ruleMatcher->method('setOperation');
 
+		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
+
 		$this->operation = $this->getMockBuilder(Operation::class)
 			->setConstructorArgs([
 				$this->manager,
@@ -63,6 +69,7 @@ class OperationTest extends TestCase {
 				$this->createMock(IRootFolder::class),
 				$this->createMock(LoggerInterface::class),
 				$this->createMock(IFileAccess::class),
+				$this->eventDispatcher,
 			])
 			->onlyMethods(['isBlockablePath', 'isCreatingSkeletonFiles', 'translatePath'])
 			->getMock();
@@ -165,5 +172,17 @@ class OperationTest extends TestCase {
 		$result = $this->operation->checkFileAccess('path', $this->mountPoint, false, null, Constants::PERMISSION_READ);
 
 		$this->assertSame(Constants::PERMISSION_READ, $result);
+	}
+
+	public function testLogAccessDeniedDispatchesAuditEvent(): void {
+		$this->eventDispatcher->expects($this->once())
+			->method('dispatchTyped')
+			->willReturnCallback(function (CriticalActionPerformedEvent $event): void {
+				$this->assertSame('Access to %s requiring permissions %s was denied by access control', $event->getLogMessage());
+				$this->assertSame(['path' => '/mount/secret.txt', 'requiredPermissions' => Constants::PERMISSION_READ], $event->getParameters());
+				$this->assertSame(AuditOperation::AccessDenied->value, $event->getOperation());
+			});
+
+		$this->operation->logAccessDenied($this->mountPoint, '/secret.txt', Constants::PERMISSION_READ);
 	}
 }

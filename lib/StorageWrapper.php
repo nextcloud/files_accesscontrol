@@ -40,11 +40,21 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	}
 
 	/**
+	 * Denials are recorded in the audit log unless $audit is false.
+	 *
 	 * @see Operation::checkFileAccess()
 	 * @throws ForbiddenException
 	 */
-	protected function checkFileAccess(string $path, ?bool $isDir = null, ?int $permissions = null): ?int {
-		return $this->operation->checkFileAccess($path, $this->mount, is_bool($isDir) ? $isDir : $this->is_dir($path), null, $permissions ?? Constants::PERMISSION_ALL);
+	protected function checkFileAccess(string $path, ?bool $isDir = null, ?int $permissions = null, bool $audit = true): ?int {
+		$permissions ??= Constants::PERMISSION_ALL;
+		try {
+			return $this->operation->checkFileAccess($path, $this->mount, is_bool($isDir) ? $isDir : $this->is_dir($path), null, $permissions);
+		} catch (ForbiddenException $e) {
+			if ($audit) {
+				$this->operation->logAccessDenied($this->mount, $path, $permissions);
+			}
+			throw $e;
+		}
 	}
 
 	/*
@@ -86,7 +96,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	#[\Override]
 	public function isCreatable($path): bool {
 		try {
-			$this->checkFileAccess($path, null, Constants::PERMISSION_CREATE);
+			$this->checkFileAccess($path, null, Constants::PERMISSION_CREATE, false);
 		} catch (ForbiddenException) {
 			return false;
 		}
@@ -102,7 +112,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	#[\Override]
 	public function isReadable($path): bool {
 		try {
-			$this->checkFileAccess($path, null, Constants::PERMISSION_READ);
+			$this->checkFileAccess($path, null, Constants::PERMISSION_READ, false);
 		} catch (ForbiddenException) {
 			return false;
 		}
@@ -118,7 +128,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	#[\Override]
 	public function isUpdatable($path): bool {
 		try {
-			$this->checkFileAccess($path, null, Constants::PERMISSION_UPDATE);
+			$this->checkFileAccess($path, null, Constants::PERMISSION_UPDATE, false);
 		} catch (ForbiddenException) {
 			return false;
 		}
@@ -134,7 +144,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	#[\Override]
 	public function isDeletable($path): bool {
 		try {
-			$this->checkFileAccess($path, null, Constants::PERMISSION_DELETE);
+			$this->checkFileAccess($path, null, Constants::PERMISSION_DELETE, false);
 		} catch (ForbiddenException) {
 			return false;
 		}
@@ -144,7 +154,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	#[\Override]
 	public function getPermissions($path): int {
 		try {
-			$permissions = $this->checkFileAccess($path, null, 0);
+			$permissions = $this->checkFileAccess($path, null, 0, false);
 		} catch (ForbiddenException) {
 			return $this->mask;
 		}
