@@ -20,13 +20,11 @@ use OCP\Files\Storage\IWriteStreamStorage;
 class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	protected readonly Operation $operation;
 	public readonly string $mountPoint;
+	/** @var int-mask-of<Constants::PERMISSION_*> */
 	protected readonly int $mask;
 	protected readonly IMountPoint $mount;
 
-	/**
-	 * @param array $parameters
-	 */
-	public function __construct($parameters) {
+	public function __construct(array $parameters) {
 		parent::__construct($parameters);
 		$this->operation = $parameters['operation'];
 		$this->mountPoint = $parameters['mountPoint'];
@@ -69,7 +67,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function mkdir($path): bool {
+	public function mkdir(string $path): bool {
 		$this->checkFileAccess($path, true, Constants::PERMISSION_CREATE);
 		return $this->storage->mkdir($path);
 	}
@@ -82,7 +80,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function rmdir($path): bool {
+	public function rmdir(string $path): bool {
 		$this->checkFileAccess($path, true, Constants::PERMISSION_DELETE);
 		return $this->storage->rmdir($path);
 	}
@@ -94,7 +92,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @return bool
 	 */
 	#[\Override]
-	public function isCreatable($path): bool {
+	public function isCreatable(string $path): bool {
 		try {
 			$this->checkFileAccess($path, null, Constants::PERMISSION_CREATE, false);
 		} catch (ForbiddenException) {
@@ -110,7 +108,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @return bool
 	 */
 	#[\Override]
-	public function isReadable($path): bool {
+	public function isReadable(string $path): bool {
 		try {
 			$this->checkFileAccess($path, null, Constants::PERMISSION_READ, false);
 		} catch (ForbiddenException) {
@@ -126,7 +124,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @return bool
 	 */
 	#[\Override]
-	public function isUpdatable($path): bool {
+	public function isUpdatable(string $path): bool {
 		try {
 			$this->checkFileAccess($path, null, Constants::PERMISSION_UPDATE, false);
 		} catch (ForbiddenException) {
@@ -142,7 +140,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @return bool
 	 */
 	#[\Override]
-	public function isDeletable($path): bool {
+	public function isDeletable(string $path): bool {
 		try {
 			$this->checkFileAccess($path, null, Constants::PERMISSION_DELETE, false);
 		} catch (ForbiddenException) {
@@ -151,8 +149,11 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 		return $this->storage->isDeletable($path);
 	}
 
+	/**
+	 * @return int-mask-of<Constants::PERMISSION_*>
+	 */
 	#[\Override]
-	public function getPermissions($path): int {
+	public function getPermissions(string $path): int {
 		try {
 			$permissions = $this->checkFileAccess($path, null, 0, false);
 		} catch (ForbiddenException) {
@@ -175,7 +176,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function file_get_contents($path): string|false {
+	public function file_get_contents(string $path): string|false {
 		$this->checkFileAccess($path, false, Constants::PERMISSION_READ);
 		return $this->storage->file_get_contents($path);
 	}
@@ -202,7 +203,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function unlink($path): bool {
+	public function unlink(string $path): bool {
 		$this->checkFileAccess($path, false, Constants::PERMISSION_DELETE);
 		return $this->storage->unlink($path);
 	}
@@ -216,7 +217,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function rename($source, $target): bool {
+	public function rename(string $source, string $target): bool {
 		$isDir = $this->is_dir($source);
 		$this->checkFileAccess($source, $isDir, Constants::PERMISSION_READ | Constants::PERMISSION_DELETE);
 		$this->checkFileAccess($target, $isDir, Constants::PERMISSION_CREATE);
@@ -232,7 +233,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function copy($source, $target): bool {
+	public function copy(string $source, string $target): bool {
 		$isDir = $this->is_dir($source);
 		$this->checkFileAccess($source, $isDir, Constants::PERMISSION_READ);
 		$this->checkFileAccess($target, $isDir, Constants::PERMISSION_CREATE);
@@ -248,7 +249,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function fopen($path, $mode) {
+	public function fopen(string $path, string $mode) {
 		$hasPlus = str_contains($mode, '+');
 		$isRead = str_contains($mode, 'r');
 		$isExclusive = str_contains($mode, 'x');
@@ -274,7 +275,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function hash($type, $path, $raw = false): string|false {
+	public function hash(string $type, string $path, bool $raw = false): string|false {
 		$this->checkFileAccess($path, false, Constants::PERMISSION_READ);
 		return $this->storage->hash($type, $path, $raw);
 	}
@@ -285,7 +286,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function getLocalFile($path): string|false {
+	public function getLocalFile(string $path): string|false {
 		$this->checkFileAccess($path, false, Constants::PERMISSION_READ);
 		return $this->storage->getLocalFile($path);
 	}
@@ -300,7 +301,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function touch($path, $mtime = null): bool {
+	public function touch(string $path, ?int $mtime = null): bool {
 		$this->checkFileAccess($path, false, Constants::PERMISSION_CREATE | Constants::PERMISSION_UPDATE);
 		return $this->storage->touch($path, $mtime);
 	}
@@ -309,11 +310,11 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * get a cache instance for the storage
 	 *
 	 * @param string $path
-	 * @param Storage (optional) the storage to pass to the cache
+	 * @param ?IStorage $storage (optional) the storage to pass to the cache
 	 * @return ICache
 	 */
 	#[\Override]
-	public function getCache($path = '', $storage = null): ICache {
+	public function getCache(string $path = '', ?IStorage $storage = null): ICache {
 		if (!$storage) {
 			$storage = $this;
 		}
@@ -331,7 +332,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function getDirectDownload($path): array|false {
+	public function getDirectDownload(string $path): array|false {
 		$this->checkFileAccess($path, false, Constants::PERMISSION_READ);
 		return $this->storage->getDirectDownload($path);
 	}
@@ -371,7 +372,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function copyFromStorage(IStorage $sourceStorage, $sourceInternalPath, $targetInternalPath): bool {
+	public function copyFromStorage(IStorage $sourceStorage, string $sourceInternalPath, string $targetInternalPath): bool {
 		if ($sourceStorage === $this) {
 			return $this->copy($sourceInternalPath, $targetInternalPath);
 		}
@@ -388,7 +389,7 @@ class StorageWrapper extends Wrapper implements IWriteStreamStorage {
 	 * @throws ForbiddenException
 	 */
 	#[\Override]
-	public function moveFromStorage(IStorage $sourceStorage, $sourceInternalPath, $targetInternalPath): bool {
+	public function moveFromStorage(IStorage $sourceStorage, string $sourceInternalPath, string $targetInternalPath): bool {
 		if ($sourceStorage === $this) {
 			return $this->rename($sourceInternalPath, $targetInternalPath);
 		}
