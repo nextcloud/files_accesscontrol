@@ -193,7 +193,6 @@ class Operation implements IComplexOperation, ISpecificOperation {
 				}
 				if ($folder === 'files_versions' && preg_match('/^\d+\/\d+$/', $path)) {
 					// Map "{fileId}/{timestamp}" to the original file
-					/** @var Jail $storage */
 					$cacheEntry = $this->fileAccess->getByFileIdInStorage((int)basename(dirname($path)), $storage->getCache()->getNumericStorageId());
 					if ($cacheEntry !== null) {
 						if ($storage->instanceOfStorage(Jail::class)) {
