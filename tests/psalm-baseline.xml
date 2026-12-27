@@ -10,9 +10,6 @@
     <InvalidArgument>
       <code><![CDATA[$this->fileEntity]]></code>
     </InvalidArgument>
-    <PossiblyUndefinedArrayOffset>
-      <code><![CDATA[$innerPath]]></code>
-    </PossiblyUndefinedArrayOffset>
     <UndefinedClass>
       <code><![CDATA[File]]></code>
       <code><![CDATA[FileInfo]]></code>

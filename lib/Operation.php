@@ -214,12 +214,12 @@ class Operation implements IComplexOperation, ISpecificOperation {
 			return $path;
 		}
 
-		if (substr_count($path, '/') === 0) {
+		// 'files', 'path/to/file.txt'
+		$segments = explode('/', $path, 2);
+		if (!isset($segments[1])) {
 			return $path;
 		}
-
-		// 'files', 'path/to/file.txt'
-		[$folder, $innerPath] = explode('/', $path, 2);
+		[$folder, $innerPath] = $segments;
 
 		if ($folder === 'files_versions') {
 			if (preg_match('/.+\.v\d{10}$/', basename($innerPath))) {
