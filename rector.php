@@ -23,7 +23,7 @@ return RectorConfig::configure()
 	])
 	->withPhpSets(php83: true)
 	->withSets([
-		PHPUnitSetList::PHPUNIT_120,
-		NextcloudSets::NEXTCLOUD_35,
+		PHPUnitSetList::COMPOSER_BASED,
+		NextcloudSets::NEXTCLOUD_36,
 	])
 	->withTypeCoverageLevel(0);
