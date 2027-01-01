@@ -168,7 +168,8 @@ class Operation implements IComplexOperation, ISpecificOperation {
 			'thumbnails',
 			'files_trashbin',
 			'files_versions',
-		]);
+		],
+			true);
 	}
 
 	/**
