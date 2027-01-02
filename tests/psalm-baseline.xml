@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="5.25.0@01a8eb06b9e9cc6cfb6a320bf9fb14331919d505">
+<files psalm-version="7.53.0@8a37f4d68a3b2cc32d908da091b6000a968485ec">
   <file src="lib/AppInfo/Application.php">
+    <UnanalyzedCode>
+      <code><![CDATA[$operation = Server::get(Operation::class);]]></code>
+    </UnanalyzedCode>
     <UndefinedClass>
       <code><![CDATA[Filesystem]]></code>
       <code><![CDATA[OC]]></code>
@@ -10,14 +13,14 @@
     <InvalidArgument>
       <code><![CDATA[$this->fileEntity]]></code>
     </InvalidArgument>
+    <UnanalyzedCode>
+      <code><![CDATA[$isDir = $info->getType() === \OCP\Files\FileInfo::TYPE_FOLDER;]]></code>
+    </UnanalyzedCode>
     <UndefinedClass>
       <code><![CDATA[File]]></code>
+      <code><![CDATA[File]]></code>
       <code><![CDATA[FileInfo]]></code>
-      <code><![CDATA[Folder]]></code>
-      <code><![CDATA[View]]></code>
       <code><![CDATA[\OC\Core\Controller\LoginController]]></code>
-      <code><![CDATA[\OC\Files\Node\File]]></code>
-      <code><![CDATA[protected]]></code>
     </UndefinedClass>
   </file>
 </files>
