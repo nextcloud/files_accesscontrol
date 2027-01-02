@@ -19,3 +19,6 @@ abcb8206c3f6c5a9dc86cccf57846bfc update-nextcloud-ocp-approve-merge.yml
 f49fadcc0705a0f1a0ddd5335f8f1484 update-nextcloud-ocp.yml
 2ff49b0d4dcd3ea8228967b1724f3784 update-stable-titles.yml
 7ba4e6b584196dc093441c7a7c86d13c release-relay.yml
+ea52a16c71081514a41df3e15364ef82 ai-policy.yml
+f6872b1c1bc4b11e1c8e3387032e9ea9 block-unconventional-commits.yml
+4d9093262d8e4cd6b49eb1b2fca074ca rector-apply.yml
